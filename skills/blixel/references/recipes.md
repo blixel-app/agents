@@ -5,7 +5,8 @@
 ## Summarise a call
 
 1. Find it. Use `room current` → `transcription.transcript_id` for the call in
-   progress, or `transcript list` to match `room_name` and `started_at` for a past
+   progress (none means the call isn't captured with Transcript; the person
+   turns it on in the Capture control), or `transcript list` to match `room_name` and `started_at` for a past
    call.
 2. `blixel transcript export <id> --format md`. This is the whole transcript as
    of now in one read.
@@ -69,15 +70,18 @@ work from the message alone and say so.
    `blixel recording list --meeting <meeting_id>` and pass `--segment <segment_id>`.
 
 `no_recording` means nothing is being recorded or shared (screens are recorded
-only while the app transcribes with "Also record shared screens" on), or the
-share just began: try again a second later.
+only while the meeting is captured with "Shared screens and annotations"
+chosen), or the share just began: try again a second later. Before asking, `room
+current` shows `recording.state`; `off` or `paused` means the person needs the
+Capture control.
 
 ## Read a past meeting's chat
 
 `blixel chat read --meeting-id <meeting_id>` with a `meeting_id` from
-`meeting list`, app open or closed. Every meeting's chat is stored unless "Keep
-chat on this Mac" was off when it was joined, and kept 90 days, so a meeting
-with `sources.chat` of `none` has none to read.
+`meeting list`, app open or closed. A meeting's chat is stored while Chat is in
+what it captures, from joining with "Keep chat for every meeting, even when not
+capturing" on (Settings › Capture › Chat, the default), and kept 90 days, so a
+meeting with `sources.chat` of `none` has none to read.
 `blixel chat search "<terms>"` finds stored messages across meetings; narrow it
 with `--meeting-id` or `--sender`.
 
@@ -169,6 +173,9 @@ change the default (a local change, but tell the person).
 
 Hooks run only while Blixel is open. The person can also manage them in
 Settings › Hooks.
+
+Only a meeting captured with its transcript has a `transcript.ended`; to act
+after every meeting, use the next recipe.
 
 ## Run something when a call ends
 
