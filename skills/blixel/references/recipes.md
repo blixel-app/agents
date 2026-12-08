@@ -15,12 +15,56 @@
    `chat send` with a fresh `uuidgen` request id. Check that `room current` still
    shows the same `meeting_id` first.
 
+## Summarise a call with screenshots
+
+1. `blixel meeting list --since <ISO time>` and pick the meeting by `room_name`
+   and `started_at`. Note any `sources` other than `available`.
+2. `blixel meeting show <meeting_id>`: the whole call as one timeline of speech,
+   shares, annotations, chat and events. Skip kinds you don't know.
+3. For the pictures: `recording frame --annotation <source.annotation>` for each
+   mark people drew, and `recording frame --at <at> --meeting <meeting_id>` for
+   a moment worth showing (a `share_started`, a decision in `speech`). Look at
+   each `path`.
+4. Summarise as above, placing each screenshot by its `frame_at`, and say which
+   sources were `expired`, `none` or `unavailable`.
+
 ## Find what was said about something
 
 `blixel transcript search "every word"` across all transcripts, newest first.
 Each hit has `transcript_id` and `offset_ms`. For context around a hit,
 `transcript read <transcript_id>` and page to the nearby `offset_ms`. Quote
 `speaker_name` and the time (`at`).
+
+## Search the transcript, then ask for the frame
+
+For "what was on screen when she said …":
+
+1. `blixel transcript search "every word"` and pick the hit; keep its `id`.
+2. `blixel recording frame --record <id>` writes the screen shown when it was
+   said. On `ambiguous_sharer`, show the person the `context.sharers` and retry
+   with `--sharer` for the one they mean.
+3. Look at the image at `path` and answer from it, quoting the utterance.
+
+`no_recording` means no screen was shared then, or the call wasn't recorded.
+
+## Look at my screen now
+
+1. `blixel recording frame --latest`: the newest frame of the meeting being
+   recorded, about a second behind. Look at the image at `path`.
+2. With several shares live it fails with `ambiguous_sharer`. For the person's
+   own, take the segment with `is_local: true` from
+   `blixel recording list --meeting <meeting_id>` and pass `--segment <segment_id>`.
+
+`no_recording` means nothing is being recorded or shared (recording runs only
+while the app transcribes), or the share just began: try again a second later.
+
+## Read a past meeting's chat
+
+`blixel chat read --meeting-id <meeting_id>` with a `meeting_id` from
+`meeting list`, app open or closed. Chat is stored only while the app
+transcribes, so a meeting with `sources.chat` of `none` has none to read.
+`blixel chat search "<terms>"` finds stored messages across meetings; narrow it
+with `--meeting-id` or `--sender`.
 
 ## Watch a live call
 
@@ -110,3 +154,14 @@ change the default (a local change, but tell the person).
 
 Hooks run only while Blixel is open. The person can also manage them in
 Settings › Hooks.
+
+## Run something when a call ends
+
+The same steps, with `--type meeting.left` and a script that reads the whole
+meeting:
+
+```sh
+#!/bin/zsh
+mkdir -p ~/Notes/Blixel
+blixel meeting show "$BLIXEL_MEETING_ID" > ~/Notes/Blixel/"$BLIXEL_MEETING_ID".jsonl
+```
