@@ -45,7 +45,7 @@ For "what was on screen when she said …":
    with `--sharer` for the one they mean.
 3. Look at the image at `path` and answer from it, quoting the utterance.
 
-`no_recording` means no screen was shared then, or the call wasn't recorded.
+`no_recording` means no screen was shared then, or its screens weren't recorded.
 
 ## Fix the error someone pasted
 
@@ -56,8 +56,8 @@ For "what was on screen when she said …":
    and retry with `--sharer`.
 3. Look at the image at `path` and fix the error from both.
 
-`no_recording` means no screen was shared then, or the call wasn't recorded: work
-from the message alone and say so.
+`no_recording` means no screen was shared then, or its screens weren't recorded:
+work from the message alone and say so.
 
 ## Look at my screen now
 
@@ -68,14 +68,16 @@ from the message alone and say so.
    own, take the segment with `is_local: true` from
    `blixel recording list --meeting <meeting_id>` and pass `--segment <segment_id>`.
 
-`no_recording` means nothing is being recorded or shared (recording runs only
-while the app transcribes), or the share just began: try again a second later.
+`no_recording` means nothing is being recorded or shared (screens are recorded
+only while the app transcribes with "Also record shared screens" on), or the
+share just began: try again a second later.
 
 ## Read a past meeting's chat
 
 `blixel chat read --meeting-id <meeting_id>` with a `meeting_id` from
-`meeting list`, app open or closed. Chat is stored only while the app
-transcribes, so a meeting with `sources.chat` of `none` has none to read.
+`meeting list`, app open or closed. Every meeting's chat is stored unless "Keep
+chat on this Mac" was off when it was joined, and kept 90 days, so a meeting
+with `sources.chat` of `none` has none to read.
 `blixel chat search "<terms>"` finds stored messages across meetings; narrow it
 with `--meeting-id` or `--sender`.
 
