@@ -136,10 +136,10 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
 - The app keeps a meeting's chat in memory while it is in that meeting,
   through reconnects, and only the latest 1,000 messages. It also stores every
   meeting's chat on this Mac from join to leave, whatever transcription or
-  screen recording does, and never pauses. "Keep chat on this Mac" (Settings ›
-  General, on by default) turns that off from the next meeting. Stored chat is
-  kept 90 days, then deleted from the start of its meeting; deleting a
-  transcript doesn't delete it.
+  screen recording does. It never pauses, and goes on through a reconnect.
+  "Keep chat on this Mac" (Settings › General, on by default) turns storing off
+  from the next meeting. Stored chat is kept 90 days, then deleted from the
+  start of its meeting; deleting a transcript doesn't delete it.
 - `read` takes any meeting's `meeting_id`. The app's current meeting is read from
   the app; any other meeting, or any meeting while the app is closed, from what
   was stored. A past meeting with nothing stored (joined with "Keep chat on
