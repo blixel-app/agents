@@ -266,8 +266,9 @@ A meeting's recording is its shared screens as video and the annotations
 drawn on them, nothing else. While the meeting is captured with "Shared screens
 and annotations" chosen, the app records every screen shared in it, others'
 and the person's own, with or without the transcript. Pausing capture or
-switching screens off for the meeting pauses the recording, Resume continues
-it, and leaving ends it. Annotations are kept only on recorded screens.
+switching screens off for the meeting pauses the recording, Resume or
+switching them on again continues it, and leaving ends it. Annotations are kept
+only on recorded screens.
 Recordings stay until "Max size" (Settings › Capture › Shared screens, 4 GB by
 default) deletes the oldest files, each with its annotations; deleting a
 transcript keeps them. These commands read the

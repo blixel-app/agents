@@ -5,9 +5,10 @@
 ## Summarise a call
 
 1. Find it. Use `room current` → `transcription.transcript_id` for the call in
-   progress (none means the call isn't captured with Transcript; the person
-   turns it on in the Capture control), or `transcript list` to match `room_name` and `started_at` for a past
-   call.
+   progress (with none, check `transcription.state`: `off` means the person has
+   to capture the Transcript from the Capture control; `starting` or `failed`
+   means it isn't being written yet), or `transcript list` to match `room_name`
+   and `started_at` for a past call.
 2. `blixel transcript export <id> --format md`. This is the whole transcript as
    of now in one read.
 3. Summarise: decisions, action items with owners, open questions. Attribute by
