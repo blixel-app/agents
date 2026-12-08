@@ -47,10 +47,23 @@ For "what was on screen when she said …":
 
 `no_recording` means no screen was shared then, or the call wasn't recorded.
 
+## Fix the error someone pasted
+
+1. `blixel chat search "<terms>" --meeting-id <meeting_id>` and pick the message;
+   take the error from its `text` exactly, and keep its `received_at`.
+2. `blixel recording frame --at <received_at> --meeting <meeting_id>` writes the
+   screen shown when it arrived. On `ambiguous_sharer`, ask which share they mean
+   and retry with `--sharer`.
+3. Look at the image at `path` and fix the error from both.
+
+`no_recording` means no screen was shared then, or the call wasn't recorded: work
+from the message alone and say so.
+
 ## Look at my screen now
 
 1. `blixel recording frame --latest`: the newest frame of the meeting being
-   recorded, about a second behind. Look at the image at `path`.
+   recorded, up to its last complete second. While recording is paused it is an
+   older frame, so check `frame_at`. Look at the image at `path`.
 2. With several shares live it fails with `ambiguous_sharer`. For the person's
    own, take the segment with `is_local: true` from
    `blixel recording list --meeting <meeting_id>` and pass `--segment <segment_id>`.
@@ -157,11 +170,17 @@ Settings › Hooks.
 
 ## Run something when a call ends
 
-The same steps, with `--type meeting.left` and a script that reads the whole
-meeting:
+1. Agree on the script with the person, for example `~/bin/blixel-meeting.sh`,
+   which saves the whole meeting's timeline:
 
-```sh
-#!/bin/zsh
-mkdir -p ~/Notes/Blixel
-blixel meeting show "$BLIXEL_MEETING_ID" > ~/Notes/Blixel/"$BLIXEL_MEETING_ID".jsonl
-```
+   ```sh
+   #!/bin/zsh
+   mkdir -p ~/Notes/Blixel
+   blixel meeting show "$BLIXEL_MEETING_ID" > ~/Notes/Blixel/"$BLIXEL_MEETING_ID".jsonl
+   ```
+
+   Make it executable.
+2. With their yes:
+   `blixel hook add meeting --type meeting.left [--room <room-id>] --command ~/bin/blixel-meeting.sh`
+3. With Blixel open, `blixel hook test meeting --wait` runs it on the newest
+   `meeting.left` event. Check `result`; if it isn't `ok`, read the `log` file.
