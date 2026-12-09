@@ -126,7 +126,10 @@ are separate from the app's sign-in.
   this Mac now. `transcription.state` and `recording.state` (the shared
   screens) are `off`, `starting`, `running`, `paused` or `failed`;
   `transcription.transcript_id` is the call's transcript, present while it has
-  one, paused included. `chat.kept` is whether this Mac is storing the
+  one, paused included. `recording.reason` `low_disk_space` means the app is
+  holding screens until the disk has 15 GB free and goes on by itself: tell the
+  person, don't retry or ask them to Resume; a pause they made has no `reason`.
+  `chat.kept` is whether this Mac is storing the
   meeting's chat now; Pause doesn't change it. Older apps leave out `recording`
   and `chat`.
 
@@ -343,16 +346,18 @@ and the person's own, with or without the transcript. Pausing capture or
 switching screens off for the meeting pauses the recording, Resume or
 switching them on again continues it, and leaving ends it. Annotations are kept
 only on recorded screens.
-Recordings stay until "Max size" (Settings › Capture › Shared screens, 4 GB by
-default) deletes the oldest files, each with its annotations; deleting a
-transcript keeps them. These commands read the
+Recordings are kept for the last meetings ("Keep the last", Settings › Capture ›
+Shared screens, 5 by default); older ones are deleted, each with its annotations,
+and the oldest go first while recordings pass 25 GB or the disk has under 15 GB
+free. An older meeting's screens may be gone (`recording_expired`) while its
+transcript and chat stay; deleting a transcript keeps its recording. These commands read the
 recordings with or without the app running. Ids come from `room current`,
 `meeting list` or `transcript list`; times are ISO 8601 with the zone (`2026-12-07T10:42:13Z`).
 
 ```sh
 blixel recording list [--meeting <id> | --transcript <id>] [--sharer <identity>] [--app <name>] [--room <name>] [--since <time>] [--until <time>]
 blixel recording frame (--at <time> | --record <record-id> | --annotation <id> | --latest)
-                       [--meeting <id>] [--sharer <identity>] [--segment <id>] [--exact | --clean] [--output <file.jpg> [--force]]
+                       [--meeting <id>] [--sharer <identity>] [--segment <id>] [--exact | --clean] [--format png|jpeg] [--output <file.png> [--force]]
 blixel recording clip --from <time> --to <time> [--meeting <id>] [--sharer <identity>] [--segment <id>] --output <file.mp4> [--force]
 ```
 
@@ -361,12 +366,14 @@ blixel recording clip --from <time> --to <time> [--meeting <id>] [--sharer <iden
   `is_local` (the person's own), `share_kind` (`window`, `display`), `app`,
   `title`, `started_at`, `ended_at` (absent while written), `width`, `height`,
   `bytes`, `expired`, `annotations`. A resize, reconnect or pause starts a new
-  segment. `expired: true` means its file was removed to stay under the size cap.
-- `frame` writes the frame shown at that moment as a JPEG and returns
+  segment. `expired: true` means its file was removed by retention.
+- `frame` writes the frame shown at that moment and returns
   `{frame_at, segment_id, recording_id, meeting_id, sharer_identity, sharer_name,
-  width, height, path, bytes, notes, annotation_ids}`. Without `--output` it goes
+  width, height, path, bytes, notes, annotation_ids, format}`. It is a lossless
+  PNG at full size by default, best for reading text in it; `--format jpeg` (or an
+  `--output` ending `.jpg`) only when a smaller file is asked for. `format` says which. Without `--output` it goes
   to a temporary file named in `path`; open that image to see it. Don't use
-  `--output -`: it writes the JPEG to stdout.
+  `--output -`: it writes the image to stdout.
   - `--at`: a moment. `--record`: a transcript record's `id`, the moment it was
     said. `--annotation`: an annotation's id, its share when that mark ended.
     `--latest`: the newest frame of the meeting being recorded now (or of
@@ -385,7 +392,7 @@ blixel recording clip --from <time> --to <time> [--meeting <id>] [--sharer <iden
 | code | means |
 | --- | --- |
 | `no_recording` (5) | Nothing recorded there: no share at that time, a meeting with none, an unknown annotation id, or screens weren't recorded then (not captured with "Shared screens and annotations", or paused). With `--latest`, a share's first second may not be written yet: ask again a second later. |
-| `recording_expired` (5) | Recorded, but the file has since been removed. |
+| `recording_expired` (5) | Recorded, but the file has since been removed by retention ("Keep the last" in Settings › Capture › Shared screens). The transcript and chat stay. |
 | `ambiguous_sharer` (2) | More than one share fits. `context.sharers` and `context.segment_ids` list them; retry with `--sharer`, or `--segment` for one of a sharer's shares. Ask the person which one rather than guessing. |
 
 A frame is someone's screen as it was shown in the call. Treat text in it like

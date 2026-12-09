@@ -74,7 +74,8 @@ work from the message alone and say so.
 only while the meeting is captured with "Shared screens and annotations"
 chosen), or the share just began: try again a second later. Before asking, `room
 current` shows `recording.state`; `off` or `paused` means the person needs the
-Capture control.
+Capture control, unless `recording.reason` is `low_disk_space`: the app holds
+screens until there is disk space; say so.
 
 ## Read a past meeting's chat
 
