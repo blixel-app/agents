@@ -1,6 +1,6 @@
 ---
 name: blixel
-description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, read, follow and post to its chat, share windows into it, list, search, read, export or follow the meeting transcripts kept on this Mac, read and search past meetings' stored chat, get the screen shared in a call as an image or clip, list past meetings and show one as a timeline, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to read, summarise or watch its chat or post to it, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, wants to see what was on screen in a call ("show me the slide when she said…", "look at my screen"), wants a call summarised with screenshots, or wants something run automatically when a call or its transcript ends (Blixel hooks).
+description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, follow a meeting as it happens, read, follow and post to its chat, share windows into it, list, search, read, export or follow the meeting transcripts kept on this Mac, read and search past meetings' stored chat, get the screen shared in a call as an image or clip, list past meetings and show one as a timeline, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to follow or keep an eye on a call, wants to read, summarise or watch its chat or post to it, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, wants to see what was on screen in a call ("show me the slide when she said…", "look at my screen"), wants a call summarised with screenshots, or wants something run automatically when a call or its transcript ends (Blixel hooks).
 ---
 
 # Blixel CLI
@@ -42,7 +42,8 @@ session, use the `connect-agent` skill (`blixel agent`).
   `{"error":{"category","code","exit_status","message","hint"?,"context"?}}`.
   Branch on the exit status, then on `code`. `message` and `hint` are prose for
   the person.
-- Don't pass `--human`; it is for people and its wording changes.
+- Don't pass `--human`; it is for people and its wording changes. The one
+  exception is `meeting follow` (see Following).
 - Ids are opaque strings. An absent key means none or not applicable.
 - A missing thing is an error, never an empty success. `[]` from `connection list`
   or `window list` is a real answer.
@@ -141,11 +142,76 @@ needs something that wasn't kept, name the control or the switch.
 `app_unavailable` means Blixel isn't running. `app_not_responding` often means
 the app is showing a dialog. Ask the person to look.
 
+## Following
+
+A follow prints what happens as it happens and **blocks** until its end:
+`meeting follow`, `transcript follow`, `chat follow`, `event watch`. Run it so
+its lines reach you while you keep working (in the background, writing to a
+file you read as it grows, or whatever this agent uses to watch a long-running
+command). Every line costs context, so follow only what the person asked for.
+
+- Every follow starts **now**. Its first line gives the position, `after`
+  (a line with `type` `watching`, or `meeting follow`'s `meeting` line); only
+  what comes later is printed.
+- Keep the position of the last line you processed: its `after` (`meeting
+  follow`, `event watch`), a transcript record's `id` or a chat message's
+  `sequence`; until one arrives, the first line's `after`. When the follow
+  stops before its end (you or a time limit stopped it, the shell running it
+  went away), start it again with `--after <it>`: nothing in between is
+  missed. Delivery is at least once, so drop a line you already handled.
+- `--from-start` prints everything so far, then follows, in one command with
+  no gap. Use it only when the person asks for both ("read the transcript and
+  follow it"). `--from-start` with `--after` is a usage failure (exit 2).
+- For the past without following, read instead: `transcript read` or
+  `export`, `chat read` or `chat search`, `meeting show`, `recording list` or
+  `frame`.
+- A final line with no newline was cut off; discard it.
+
+### Following a meeting
+
+"Follow the call", "keep an eye on the meeting": follow the whole meeting.
+Read `meeting_id` from `room current` and pass it by id:
+
+```sh
+blixel meeting follow <meeting-id> --human [--include speech,chat,shares,annotations,events] [--from-start | --after <n>]
+```
+
+- It prints each item `meeting show` would, as soon as this Mac keeps it:
+  speech, shares, annotations, chat and events. Only what the meeting keeps
+  comes: speech only while Transcript is captured, screens and annotations
+  only while "Shared screens and annotations" is, chat only while it is kept;
+  neither speech nor screens while capture is paused. Check `room current`
+  first, and name the Capture control when what the person wants isn't kept.
+- Pass `--human`: one short line per item (`show --human`'s), and after each
+  burst a line `after <n>`, the position to resume from. Without `--human`
+  each line is `show`'s `{at, kind, source, data}` plus `after`, `null` for a
+  line read from the database; the first line is the `meeting` line, its
+  `after` the position the follow starts from.
+- `--include` with the kinds the person named, when they named only some.
+  When they name one resource on its own, its own follow does (below); `chat
+  follow` is also the one for chat that isn't kept (`chat.kept: false`).
+- Resume with the meeting id and `--after <n>`, never `--current`: it could
+  name a later meeting. A follow stopped while printing the meeting so far
+  (`--from-start`) is started again with `--from-start`.
+- Items come in the order this Mac keeps them: `at` can go back. A reconnect
+  changes nothing.
+- How it ends:
+  - Exit 0: the meeting ended. The last line is the `meeting` line again, with
+    `ended_at`.
+  - `app_unavailable` (exit 5): the app quit or crashed and no end was
+    recorded. The meeting is over too; don't restart.
+  - `cursor_expired` (exit 5): too far behind. Read what was missed with
+    `meeting show <meeting-id> --since <when you stopped>`, then follow again without
+    `--after`. `invalid_cursor` (exit 2): a position the feed hasn't reached.
+    A refused `--after` prints nothing.
+  - A meeting that ended before prints only its last `meeting` line; use
+    `meeting show` for it.
+
 ## Reading chat
 
 ```sh
 blixel chat read   --meeting-id "$MEETING_ID" [--after <sequence>]
-blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
+blixel chat follow --meeting-id "$MEETING_ID" [--from-start | --after <sequence>]
 ```
 
 - The app keeps a meeting's chat in memory while it is in that meeting,
@@ -176,12 +242,15 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
   the last `sequence` handled as `--after`. `cursor_expired` means messages after
   it were dropped: read again without `--after`. `invalid_cursor` means no message
   has that sequence yet.
-- `follow` prints one JSON line per message and **blocks**, so run it in the
-  background with output going to a file. It exits 0 when the app leaves the
-  meeting or joins another one; `app_unavailable` means the app quit, not that
-  the call ended. Each message prints once, with `send_state` as it was then. To
-  resume, pass the last `sequence` handled as `--after`. A final line with no
-  newline was cut off.
+- `follow` reads only from the app, so it carries chat whether or not it is
+  kept. Its first line is `{"after":<sequence>,"type":"watching"}`; then one
+  JSON line per message that arrives later (a message has no `type`), printed
+  once with `send_state` as it was then. `--from-start` prints every message
+  the app still keeps first. It exits 0 when the app leaves the meeting or
+  joins another one; `app_unavailable` means the app quit, not that the call
+  ended. To resume, pass that first line's `after`, or the last `sequence` you
+  processed, as `--after`; `--after -1` starts from the meeting's first
+  message.
 - `blixel chat search "<terms>" [--meeting-id <id>] [--sender <identity>] [--cursor <cursor>]`
   finds stored messages with every word, in the text or sender's name, newest
   first. Items are `chat read` messages plus `meeting_id`; page with
@@ -242,11 +311,14 @@ running.
   whole transcript in one go, best for summarising. Without `--output` it prints
   the export itself. `--output` refuses to overwrite unless `--force` (ask
   first).
-- `blixel transcript follow <id> | --current`: prints JSON Lines as they are
-  written and **blocks** until the transcript's `ended` record. Run it in the
-  background or with a timeout. To resume, pass the last processed record's `id`
-  as `--after`. Delivery is at least once (dedupe by `id`), and a final line with
-  no newline was cut off.
+- `blixel transcript follow <id> | --current [--from-start | --after <record-id>]`:
+  its first line is `{"after":<id>,"type":"watching"}`, then each record
+  written later, as `export --format jsonl` writes it, until the `ended`
+  record. `--from-start` prints the whole transcript first. To resume, pass
+  that first line's `after`, or the `id` of the last record you processed, as
+  `--after` with the transcript id, never `--current` (it could name a later
+  call); `--after 0` is the beginning. Dedupe by `id`. Started now on an ended
+  transcript, it prints only its first line and exits 0.
 
 Records: `type` is `started`, `utterance`, `gap`, `paused` or `ended`. Utterances
 carry `speaker_name`, `text` and `offset_ms`. `gap` and `paused` are stretches with
@@ -350,13 +422,17 @@ blixel meeting show <meeting-id> [--since <time>] [--until <time>] [--include sp
   `recording frame --annotation <id>`. The screen at any item is
   `recording frame --at <at> --meeting <meeting_id>`.
 - `meeting_not_found` (exit 5): nothing on this Mac names that meeting.
+- For the meeting in progress as it happens, `meeting follow` (see Following).
 
 ## Events
 
-`blixel event watch --type <type> [--type …]` prints one JSON line per event as it
-is written and blocks, so run it in the background; `blixel event types` lists the
-types. Lines carry ids only (`type`, `subject`, `room_id`, `at`, `data`). To resume,
-pass the last handled line's `after` as `--after`.
+`blixel event watch --type <type> [--type …] [--from-start | --after <id>]` is a
+follow (see Following): its first line has `type` `watching` and the `after`
+it starts from, then one JSON line per event written later. `--from-start`
+starts from the oldest event kept. `blixel event types` lists the types. Lines
+carry ids only (`type`, `subject`, `room_id`, `at`, `data`). To resume, pass
+the last handled line's `after` as `--after`; after `cursor_expired` (older
+than 90 days), start again without it.
 
 - `meeting.joined` / `meeting.left`: this Blixel joined or left a room
   (`data.meeting_id`).

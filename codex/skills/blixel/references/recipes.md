@@ -86,17 +86,31 @@ meeting with `sources.chat` of `none` has none to read.
 `blixel chat search "<terms>"` finds stored messages across meetings; narrow it
 with `--meeting-id` or `--sender`.
 
-## Watch a live call
+## Follow a live call
 
-```sh
-blixel transcript follow --current > /tmp/blixel-follow.jsonl 2>/tmp/blixel-follow.err &
-```
+For "follow the call" or "keep an eye on the meeting". Run each follow so its
+lines reach you as they come (see Following in SKILL.md).
 
-Read the file as it grows. Each line is a record with a numeric `id`, so track
-the last one handled. If the watcher is restarted, use
-`follow <transcript_id> --after <last id>` rather than `--current`, which would
-pick whatever call is live by then. It exits by itself after `ended`. Stop it
-with SIGINT when no longer needed.
+1. `blixel room current` for `meeting_id`. Check `transcription`, `recording`
+   and `chat`: the follow carries only what the meeting keeps.
+2. `blixel meeting follow <meeting_id> --human`, with `--include` only if the
+   person named some kinds. It starts now; the past is `meeting show`.
+3. Keep the last `after <n>` line. If the follow stops before the meeting
+   ends, start it again with `meeting follow <meeting_id> --human --after <n>`,
+   never `--current`.
+4. It exits 0 when the meeting ends. `app_unavailable` means it ended with no
+   end recorded. On `cursor_expired`, run `meeting show <meeting_id> --since
+   <when you stopped>` for what was missed, then follow again without
+   `--after`. Stop it with SIGINT when no longer needed.
+
+## Read the transcript and follow it
+
+Only when the person asks for both:
+`blixel transcript follow <transcript_id> --from-start` prints the whole
+transcript, then each record as it is written, with no gap. Keep the last
+record's `id`; to resume, `transcript follow <transcript_id> --after <id>`. It
+exits by itself after `ended`. For the whole meeting so far and then live,
+`meeting follow <meeting_id> --human --from-start`.
 
 ## Catch up on the chat
 
@@ -107,8 +121,10 @@ with SIGINT when no longer needed.
 3. Keep the last `sequence`. Next time, `chat read --after <sequence>` returns only
    what is new; after `cursor_expired`, read again without `--after`.
 
-To keep watching, `blixel chat follow --meeting-id "$MEETING_ID" > /tmp/blixel-chat.jsonl 2>/tmp/blixel-chat.err &`
-and read the file as it grows. It stops by itself when the call ends.
+To keep watching the chat only, `blixel chat follow --meeting-id "$MEETING_ID"`
+in the background, starting after the last message read:
+`--after <last sequence>` (or `--after -1` if there was none). Without `--after`
+it starts now. It stops by itself when the call ends.
 
 ## Share a window
 
@@ -127,8 +143,9 @@ To stop everything shared, take `shares` from `window status` and run
 1. Get their `participant_identity`: their `speaker_identity` in a transcript is
    the same value, as is the identity on a `participant.joined` seen for them
    before.
-2. `blixel event watch --type participant.joined > /tmp/blixel-events.jsonl 2>/tmp/blixel-events.err &`
-   and read lines as they arrive; the first is `watching`.
+2. `blixel event watch --type participant.joined` in the background, and read
+   lines as they arrive; the first is `watching`. Keep the last `after`; if
+   the watch stops, start it again with `--after <it>`.
 3. When `data.participant_identity` matches, tell the person. Stop the watch with
    SIGINT when done.
 
