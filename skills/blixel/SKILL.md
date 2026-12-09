@@ -200,10 +200,12 @@ blixel meeting follow <meeting-id> --human [--include speech,chat,shares,annotat
     `ended_at`.
   - `app_unavailable` (exit 5): the app quit or crashed and no end was
     recorded. The meeting is over too; don't restart.
-  - `cursor_expired` (exit 5): too far behind. Read what was missed with
-    `meeting show <meeting-id> --since <when you stopped>`, then follow again without
-    `--after`. `invalid_cursor` (exit 2): a position the feed hasn't reached.
-    A refused `--after` prints nothing.
+  - `cursor_expired` (exit 5): too far behind, or the app no longer has a
+    feed of that meeting. Read what was missed with `meeting show <meeting-id>
+    --since <when you stopped>`, then follow again without `--after`.
+    `invalid_cursor` (exit 2): a position the feed hasn't reached.
+    `meeting_not_found` (exit 5): nothing on this Mac names that id. A refused
+    `--after` prints nothing.
   - A meeting that ended before prints only its last `meeting` line; use
     `meeting show` for it.
 
