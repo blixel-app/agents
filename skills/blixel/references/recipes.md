@@ -39,7 +39,7 @@ with SIGINT when no longer needed.
 1. `blixel room current` for `meeting_id`.
 2. `blixel chat read --meeting-id "$MEETING_ID"` and summarise `messages` by
    `sender_name`. If `evicted_count` is above 0, say the oldest messages are no
-   longer kept. A message's `reactions` lists each emoji and who put it there.
+   longer kept.
 3. Keep the last `sequence`. Next time, `chat read --after <sequence>` returns only
    what is new; after `cursor_expired`, read again without `--after`.
 
@@ -48,18 +48,11 @@ and read the file as it grows. It stops by itself when the call ends.
 
 ## Acknowledge a chat request
 
-Only when the person asked you to: the reaction goes out in their name.
+Only when the person asked: the reaction goes out in their name.
 
-1. Find the message in `blixel chat read --meeting-id "$MEETING_ID"` and keep its
-   `id` and `sender_identity`.
-2. On starting:
-   `blixel chat react 👀 --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity>`.
-3. When done, the same with ✅. Check that `room current` still shows the same
-   `meeting_id` first.
-
-`rate_limited` means more than 4 at once or 2 a second; wait and run the same
-command again. A reaction to a message already read shows only in a `chat read`
-without `--after`, never in `chat follow`.
+1. Keep the message's `id` and `sender_identity` from `chat read`.
+2. On starting, `blixel chat react 👀 --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity>`
+   ("on it"); when done, the same with ✅ ("done").
 
 ## Share a window
 
