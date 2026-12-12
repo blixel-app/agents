@@ -1,6 +1,6 @@
 ---
 name: blixel
-description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, read, follow and post to its chat, share windows into it, list, search, read, export or follow the meeting transcripts recorded on this Mac, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to read, summarise or watch its chat or post to it, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, or wants something run automatically when a call or its transcript ends (Blixel hooks).
+description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, read, follow and post to its chat and react to its messages, share windows into it, list, search, read, export or follow the meeting transcripts recorded on this Mac, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to read, summarise or watch its chat, post to it or react to a message, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, or wants something run automatically when a call or its transcript ends (Blixel hooks).
 ---
 
 # Blixel CLI
@@ -56,10 +56,11 @@ The schema's `effect` says what a command changes:
 | `none`, `local_state` | status, listings, reads (`chat read` and `follow` too), export, `connection use` | run freely |
 | `local_state` | `hook add`, `edit`, `enable`, `disable`, `remove`, `test`, `rerun` | only when asked; a hook runs a command on this Mac |
 | `server` | `auth login`, `auth logout`, `room create` | only when asked |
-| `meeting` | `chat send`, `window share`, `window unshare` | only when asked; everyone in the call sees it |
+| `meeting` | `chat send`, `chat react`, `window share`, `window unshare` | only when asked; everyone in the call sees it |
 
 `chat send` posts **as the person**, in their name. Send only text they wrote or
 approved. If you composed it (a summary, say), show it and get a yes first.
+`chat react` reacts in their name too, so react only when they asked you to.
 `window share` shows a window to everyone in the call, so confirm which window
 when more than one could match.
 
@@ -137,15 +138,22 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
   through reconnects, and only the latest 1,000 messages. Once the call ends
   it is gone, and nothing reads an earlier meeting's chat.
 - `read` returns `{meeting_id, evicted_count, messages}`. Each message has `id`,
-  `sender_identity`, `sender_name`, `text`, `received_at`, `sequence`, `own` and
-  `send_state`. `own` marks the person's messages (`chat send` included); only
-  those have a `send_state` (`sending`, `sent`, `failed`), `null` otherwise.
+  `sender_identity`, `sender_name`, `text`, `received_at`, `sequence`, `own`,
+  `send_state` and sometimes `reactions`. `own` marks the person's messages
+  (`chat send` included); only those have a `send_state` (`sending`, `sent`, `failed`), `null` otherwise.
   `evicted_count` is how many earlier messages are gone; mention it when a
   summary would otherwise claim the whole chat.
 - `sequence` numbers messages from 0, one apart. To read only what is new, pass
   the last `sequence` handled as `--after`. `cursor_expired` means messages after
   it were dropped: read again without `--after`. `invalid_cursor` means no message
   has that sequence yet.
+- `reactions` is `[{emoji, identities, own}]`, first reaction first: each emoji,
+  the `sender_identity` of everyone who put it there, and whether the person is
+  one of them. Only a read without `--after` carries it, and only on messages
+  that have reactions; otherwise the key is absent. A cursor walks messages, so
+  a reaction to a message already read never reaches a `--after` read or
+  `follow`, whose lines never carry `reactions`. Read again without `--after`
+  to see reactions.
 - `follow` prints one JSON line per message and **blocks**, so run it in the
   background with output going to a file. It exits 0 when the app leaves the
   meeting or joins another one; `app_unavailable` means the app quit, not that
@@ -170,6 +178,38 @@ blixel chat send --meeting-id "$MEETING_ID" --request-id "$(uuidgen)" -- "$TEXT"
   `chat_busy`, `chat_unavailable` or `reconnecting`. A repeat returns
   `replayed: true` and doesn't post twice. Never retry an unknown outcome with a
   new id: that can post the message twice.
+
+## Reacting to a message
+
+```sh
+blixel chat react ✅ --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity>
+blixel chat react 👀 --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity> --remove
+```
+
+- It puts the person's reaction on the message, or takes it back with
+  `--remove`, the way a click on a reaction chip does. Everyone in the call sees
+  it as the person's own, so react only when they asked you to.
+- `--message-id` and `--sender` are the message's `id` and `sender_identity`
+  from `chat read`; an id alone is unique only per sender. Anything else is
+  `usage` (exit 2). `message_not_found` means the app no longer holds the
+  message (only the latest 1,000) or never saw it.
+- The emoji is one fully-qualified Unicode emoji, skin tones included, at most
+  64 bytes: `✅`, `👍🏽`. A name such as `:+1:`, text, two emoji or `❤` without
+  its variation selector fail with `invalid_emoji` (exit 2).
+- A message carries at most 20 different emoji, and one person puts at most 10
+  of them on it: `reaction_limit_reached` past either. Taking one back is never
+  limited.
+- `outcome: "queued"` means the app changed the reaction and started telling the
+  call, not that anyone saw it. `unchanged` means it already stood that way and
+  nothing was sent. `on` is `false` for `--remove`.
+- A reaction is state, so the same command twice changes nothing more. There is
+  no `--request-id`: after `send_outcome_unknown` or exit 130/143, run the same
+  command again.
+- At most 4 at once, then 2 a second: `rate_limited` past that, and nothing is
+  sent. `meeting_mismatch`, `not_in_meeting`, `reconnecting` and
+  `chat_unavailable` also send nothing.
+- When the person wants chat requests acknowledged, use 👀 for "on it" and ✅ for
+  "done".
 
 ## Sharing windows
 
