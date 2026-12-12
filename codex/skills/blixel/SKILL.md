@@ -172,8 +172,8 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
   has that sequence yet.
 - A `read` without `--after` also gives `reactions`, `[{emoji, identities, own}]`,
   on messages that have any; the key is absent otherwise. Stored chat keeps
-  them: for a past meeting, `chat read --meeting-id <id>` without `--after`, or
-  `meeting show`. `--after` reads and follows never carry it, so read again
+  them exactly while it keeps the meeting's chat: for a past meeting,
+  `chat read --meeting-id <id>` without `--after`, or `meeting show`. `--after` reads and follows never carry it, so read again
   without `--after` to see reactions.
 - `follow` prints one JSON line per message and **blocks**, so run it in the
   background with output going to a file. It exits 0 when the app leaves the
