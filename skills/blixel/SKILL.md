@@ -1,6 +1,6 @@
 ---
 name: blixel
-description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, follow it as it happens, read, follow and post to its chat, share windows into it, list, search, read, export or follow the meeting transcripts recorded on this Mac, read past meetings and their chat, look at the screens shared in a call, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to follow a call, wants to read, summarise or watch its chat or post to it, wants to see what was on screen in a call, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, or wants something run automatically when a call or its transcript ends (Blixel hooks).
+description: Work with Blixel meetings through the `blixel` CLI — sign in to a Blixel server, list and create rooms, get a room's invite link, see who is in a room, check the running app's meeting, follow it as it happens, read, follow and post to its chat and react to its messages, share windows into it, list, search, read, export or follow the meeting transcripts recorded on this Mac, read past meetings and their chat, look at the screens shared in a call, and set up and check hooks that run a command when something happens in Blixel. Use when the user mentions Blixel, a Blixel room, call or meeting, wants a room made or a link to one, wants to follow a call, wants to read, summarise or watch its chat, post to it or react to a message, wants to see what was on screen in a call, wants a window shared into a call, wants notes, summaries or quotes from a Blixel transcript, or wants something run automatically when a call or its transcript ends (Blixel hooks).
 ---
 
 # Blixel CLI
@@ -56,10 +56,11 @@ The schema's `effect` says what a command changes:
 | `none`, `local_state` | status, listings, reads (`chat read` and `follow` too), export, `connection use` | run freely |
 | `local_state` | `hook add`, `edit`, `enable`, `disable`, `remove`, `test`, `rerun` | only when asked; a hook runs a command on this Mac |
 | `server` | `auth login`, `auth logout`, `room create` | only when asked |
-| `meeting` | `chat send`, `window share`, `window unshare` | only when asked; everyone in the call sees it |
+| `meeting` | `chat send`, `chat react`, `window share`, `window unshare` | only when asked; everyone in the call sees it |
 
 `chat send` posts **as the person**, in their name. Send only text they wrote or
 approved. If you composed it (a summary, say), show it and get a yes first.
+`chat react` reacts in their name too, so react only when they asked you to.
 `window share` shows a window to everyone in the call, so confirm which window
 when more than one could match.
 
@@ -169,6 +170,11 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
   the last `sequence` handled as `--after`. `cursor_expired` means messages after
   it were dropped: read again without `--after`. `invalid_cursor` means no message
   has that sequence yet.
+- A `read` without `--after` also gives `reactions`, `[{emoji, identities, own}]`,
+  on messages that have any; the key is absent otherwise. Stored chat keeps
+  them exactly while it keeps the meeting's chat: for a past meeting,
+  `chat read --meeting-id <id>` without `--after`, or `meeting show`. `--after` reads and follows never carry it, so read again
+  without `--after` to see reactions.
 - `follow` prints one JSON line per message and **blocks**, so run it in the
   background with output going to a file. It exits 0 when the app leaves the
   meeting or joins another one; `app_unavailable` means the app quit, not that
@@ -193,6 +199,24 @@ blixel chat send --meeting-id "$MEETING_ID" --request-id "$(uuidgen)" -- "$TEXT"
   `chat_busy`, `chat_unavailable` or `reconnecting`. A repeat returns
   `replayed: true` and doesn't post twice. Never retry an unknown outcome with a
   new id: that can post the message twice.
+
+## Reacting to a message
+
+```sh
+blixel chat react ✅ --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity> [--remove]
+```
+
+- `--message-id` and `--sender` are the message's `id` and `sender_identity`
+  from `chat read`; `--remove` takes the reaction back. The emoji is one
+  fully-qualified emoji (`✅`, `👍🏽`), or `invalid_emoji`; other bad arguments
+  are `usage`.
+- `outcome: "queued"` means the app changed it and started telling the call;
+  `unchanged` means it already stood that way. Running it twice changes nothing
+  more, so after `send_outcome_unknown` run the same command again.
+- At most 4 at once, then 2 a second, or `rate_limited`. `reaction_limit_reached`:
+  20 emoji per message, 10 per person. `message_not_found`: the app no longer
+  holds it (latest 1,000). `not_in_meeting`, `meeting_mismatch`, `reconnecting`
+  and `chat_unavailable` send nothing.
 
 ## Sharing windows
 

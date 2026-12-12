@@ -46,6 +46,14 @@ with SIGINT when no longer needed.
 To keep watching, `blixel chat follow --meeting-id "$MEETING_ID" > /tmp/blixel-chat.jsonl 2>/tmp/blixel-chat.err &`
 and read the file as it grows. It stops by itself when the call ends.
 
+## Acknowledge a chat request
+
+Only when the person asked: the reaction goes out in their name.
+
+1. Keep the message's `id` and `sender_identity` from `chat read`.
+2. On starting, `blixel chat react 👀 --meeting-id "$MEETING_ID" --message-id <id> --sender <sender_identity>`
+   ("on it"); when done, the same with ✅ ("done").
+
 ## Share a window
 
 1. `blixel window list --meeting-id "$MEETING_ID"`.
