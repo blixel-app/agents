@@ -171,9 +171,10 @@ blixel chat follow --meeting-id "$MEETING_ID" [--after <sequence>]
   it were dropped: read again without `--after`. `invalid_cursor` means no message
   has that sequence yet.
 - A `read` without `--after` also gives `reactions`, `[{emoji, identities, own}]`,
-  on messages that have any; the key is absent otherwise. `--after` reads,
-  `follow` and stored chat never carry it, so read again without `--after` to
-  see reactions.
+  on messages that have any; the key is absent otherwise. Stored chat keeps
+  them: for a past meeting, `chat read --meeting-id <id>` without `--after`, or
+  `meeting show`. `--after` reads and follows never carry it, so read again
+  without `--after` to see reactions.
 - `follow` prints one JSON line per message and **blocks**, so run it in the
   background with output going to a file. It exits 0 when the app leaves the
   meeting or joins another one; `app_unavailable` means the app quit, not that
